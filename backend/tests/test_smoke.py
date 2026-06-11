@@ -1,32 +1,24 @@
-name: CI
+import os
+import sys
+# Добавляем папку backend в путь поиска модулей
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-on:
-  push:
-    branches: [main]
-  pull_request:
+os.environ.setdefault("SECRET_KEY", "test-secret-key")
+os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: secret
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r backend/requirements.txt
-      - run: pytest -q
-        working-directory: backend
-        env:
-          DATABASE_URL: postgresql://postgres:secret@localhost:5432/postgres
-          SECRET_KEY: test-secret-key
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+
+def test_docs_available():
+    response = client.get("/docs")
+    assert response.status_code == 200
+
+def test_register():
+    response = client.post("/api/auth/register", json={
+        "username": "testuser",
+        "email": "test@example.com",
+        "password": "password123"
+    })
+    assert response.status_code == 201
