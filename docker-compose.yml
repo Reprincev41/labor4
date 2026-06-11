@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16
+    ports:
+      - "6432:5432"
+    environment:
+      POSTGRES_DB: telecom
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d telecom"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://app:secret@db:5432/telecom
+      SECRET_KEY: ${SECRET_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["8000:8000"]
+
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["5173:80"]
+
+volumes:
+  pgdata:
